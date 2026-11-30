@@ -1,13 +1,13 @@
 'use strict';
 /* PISTONIA · TPS Taller Mecánico · RF-01..RF-10, RNF-01..05 · datos en localStorage */
-const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],K='pistonia.v2';
+const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],K='pistonia.v3';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bs=n=>'Bs '+(+n||0).toLocaleString('es-BO',{minimumFractionDigits:2,maximumFractionDigits:2});
 const p2=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`,hm=()=>{const d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())};
 const now=()=>ymd(new Date())+' '+hm(),uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const S={by:'Sistema',at:'2026-01-01 08:00'};
 const seed=()=>({
- users:[{u:'admin',p:'admin123',rol:'Administrador',n:'Administrador del taller'},{u:'carlos',p:'mec123',rol:'Mecánico',n:'Carlos Mamani',esp:'Motor'},{u:'luis',p:'mec123',rol:'Mecánico',n:'Luis Quispe',esp:'Frenos y suspensión'}],
+ users:[{u:'admin',p:'admin123',rol:'Administrador',n:'Administrador del taller'},{u:'carlos',p:'mec123',rol:'Mecánico',n:'Carlos Mamani',esp:'Motor'},{u:'luis',p:'mec123',rol:'Mecánico',n:'Luis Quispe',esp:'Frenos y suspensión'},{u:'maria',p:'cli123',rol:'Cliente',n:'María Fernández Rojas',cid:'c1'}],
  clientes:[{id:'c1',ci:'4528731-LP',nombre:'María Fernández Rojas',tel:'71234567',email:'maria@mail.com',...S}],
  vehiculos:[{id:'v1',cid:'c1',placa:'2845-KLM',marca:'Toyota',modelo:'Corolla',anio:2015,km:84300,...S}],
  provs:[{id:'p1',nom:'Autopartes Andina',tel:'22411122',ciudad:'La Paz',...S},{id:'p2',nom:'Repuestos El Alto',tel:'28233344',ciudad:'El Alto',...S}],
@@ -62,7 +62,7 @@ const fVeh=(cid,id)=>{const x=id?by('vehiculos',id):{};cid=cid||x.cid;form(`${id
  {n:'placa',l:'Placa',a:'maxlength=8',v:v=>V.placa(v)||(db.vehiculos.some(y=>y.id!=id&&y.placa==np(v))?'Esa placa ya está registrada':'')},
  {n:'anio',l:'Año',a:'maxlength=4 inputmode=numeric',v:V.num(1980,new Date().getFullYear()+1)},
  {n:'marca',l:'Marca',a:'maxlength=30',v:V.txt(2,30)},{n:'modelo',l:'Modelo',a:'maxlength=30',v:V.txt(1,30)},
- {n:'km',l:'Kilometraje',w:'w2',a:'maxlength=6 inputmode=numeric',v:V.num(0,999999)}],x,d=>{d.placa=np(d.placa);d.anio=+d.anio;d.km=+d.km;put('vehiculos',id,{...d,cid},'v');toast('Vehículo guardado',1);go('cli')})};
+ {n:'km',l:'Kilometraje',w:'w2',a:'maxlength=6 inputmode=numeric',v:V.num(0,999999)}],x,d=>{d.placa=np(d.placa);d.anio=+d.anio;d.km=+d.km;put('vehiculos',id,{...d,cid},'v');toast('Vehículo guardado',1);go(cur)})};
 
 /* ---------- P1 Gestión de reservas (RF-02/03) ---------- */
 const ROL=()=>`<span class="rol">Rol: ${me.rol}</span>`,lastH=id=>db.hist.filter(x=>x.vid==id).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
@@ -85,16 +85,20 @@ const fRes=()=>{const t=ymd(new Date());form('',[
  av.onclick=e=>{const h=e.target.dataset.h;if(h){E('hora').value=h;E('hora').dispatchEvent(new Event('input',{bubbles:true}))}};sync();pa()},$('#rf'),'Guardar reserva')};
 const BASE=50; // costo base del diagnóstico (Bs)
 const resTbl=list=>tbl(['Fecha','Vehículo / Cliente','Motivo','Mecánico','Estado','Último movimiento','Acciones'],[...list].sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora)).map(r=>{const v=by('vehiculos',r.vid),E=r.estado,adm=me.rol=='Administrador',A=(a,t,c='b2')=>`<button class="${c}" data-a="${a}" data-id="${r.id}">${t}</button>`;
- const act=[adm&&E=='Solicitada'&&A('conf','Confirmar','b'),adm&&['Solicitada','Confirmada'].includes(E)&&A('can','Cancelar'),!adm&&E=='Confirmada'&&A('dx','Diagnosticar','b'),adm&&E=='Diagnosticada'&&A('pre','Elaborar presupuesto','b'),adm&&E=='Presupuestada'&&A('apr','Cliente aprobó','b')+' '+A('rej','No aprobó'),adm&&['Presupuestada','Aprobada','Rechazada','Finalizada'].includes(E)&&A('doc','Documento'),!adm&&E=='Aprobada'&&A('mt','Informe final','b')].filter(Boolean).join(' ');
+ const cl=me.rol=='Cliente',act=[adm&&E=='Solicitada'&&A('conf','Confirmar','b'),adm&&['Solicitada','Confirmada'].includes(E)&&A('can','Cancelar'),me.rol=='Mecánico'&&E=='Confirmada'&&A('dx','Diagnosticar','b'),adm&&E=='Diagnosticada'&&A('pre','Elaborar presupuesto','b'),cl&&E=='Presupuestada'&&A('apr','Aprobar presupuesto','b')+' '+A('rej','Rechazar'),(adm||cl)&&['Presupuestada','Aprobada','Rechazada','Finalizada'].includes(E)&&A('doc',cl?'Ver presupuesto':'Documento'),me.rol=='Mecánico'&&E=='Aprobada'&&A('mt','Informe final','b')].filter(Boolean).join(' ');
  return[`<b>${r.fecha}</b><br>${r.hora}–${fin(r.hora)}`,`<b>${esc(v.placa)}</b><br><small>${esc(by('clientes',v.cid).nombre)}</small>`,esc(r.motivo),esc(mn(r.mec)),chip(E),tr(r),act||'—']}));
-const resAct=e=>{const b=e.target.closest('[data-a]');if(!b)return;const r=by('reservas',b.dataset.id),a=b.dataset.a,adm=me.rol=='Administrador';
- if(adm==['dx','mt'].includes(a))return toast('Acción no permitida para su rol',0);
- if(!adm&&r.mec!=me.u)return toast('Esta reserva está asignada a otro mecánico',0);
+const resAct=e=>{const b=e.target.closest('[data-a]');if(!b)return;const r=by('reservas',b.dataset.id),a=b.dataset.a,rol=me.rol,
+ P={Administrador:['conf','can','pre','doc'],Mecánico:['dx','mt'],Cliente:['apr','rej','doc']};
+ if(!P[rol].includes(a))return toast('Acción no permitida para su rol',0);
+ if(rol=='Mecánico'&&r.mec!=me.u)return toast('Esta reserva está asignada a otro mecánico',0);
+ if(rol=='Cliente'&&by('vehiculos',r.vid).cid!=me.cid)return toast('Esta reserva no le pertenece',0);
  if(a=='conf'){if(busy(r,r.id))return toast('Conflicto: ya existe otra cita en ese horario',0);r.estado='Confirmada'}
  else if(a=='can'){if(!confirm('¿Cancelar esta reserva?'))return;r.estado='Cancelada'}
- else if(a=='apr'){if(!confirm('¿El cliente aprobó el presupuesto? El mecánico podrá registrar el trabajo.'))return;r.estado='Aprobada'}
- else if(a=='rej'){if(!confirm(`El cliente NO aprobó el presupuesto: solo pagará el diagnóstico (${bs(BASE)}). ¿Confirmar?`))return;const d=db.diags.find(x=>x.rid==r.id);
-  db.hist.push({id:uid('h'),vid:r.vid,rid:r.id,fecha:ymd(new Date()),km:d.km,costo:BASE,desc:'Diagnóstico (presupuesto no aprobado)',by:mn(r.mec),at:now()});r.estado='Rechazada'}
+ else if(a=='apr'){if(r.estado!='Presupuestada')return toast('Este presupuesto ya fue respondido',0);const q=db.pres.find(x=>x.rid==r.id);
+  if(!confirm(`¿Aprueba el presupuesto por ${bs(q.total)}? Incluye el diagnóstico (${bs(BASE)}). El mecánico realizará el trabajo.`))return;r.estado='Aprobada'}
+ else if(a=='rej'){if(r.estado!='Presupuestada')return toast('Este presupuesto ya fue respondido',0);
+  if(!confirm(`Si rechaza el presupuesto deberá pagar igualmente el diagnóstico (${bs(BASE)}). ¿Desea rechazarlo?`))return;const d=db.diags.find(x=>x.rid==r.id);
+  db.hist.push({id:uid('h'),vid:r.vid,rid:r.id,fecha:ymd(new Date()),km:d.km,costo:BASE,desc:'Diagnóstico pagado (presupuesto rechazado por el cliente)',by:mn(r.mec),at:now()});r.estado='Rechazada'}
  else return a=='doc'?docRes(r):a=='pre'?pPre(r):a=='dx'?pDx(r):pMt(r);
  Object.assign(r,stamp());save();toast('Estado actualizado: '+r.estado,1);go(cur)};
 
@@ -132,7 +136,7 @@ const pPre=r=>{const v=by('vehiculos',r.vid),c=by('clientes',v.cid),d=db.diags.f
   $$('#pr [data-i]').forEach(el=>el.classList.toggle('bad',bad[el.dataset.i]==el.dataset.k));
   if(bad.some(Boolean)||m){$('#pe').textContent='Complete correctamente los campos marcados en rojo';return toast('Corrija los campos marcados',0)}
   $('#pe').textContent='';const items=R.map(x=>({n:x.n.trim(),c:+x.c,p:+x.p,pid:x.pid})),mano=+$('#mo').value,total=BASE+sum()+mano;
-  db.pres.push({id:uid('q'),rid:r.id,items,mano,base:BASE,total,...stamp()});r.estado='Presupuestada';Object.assign(r,stamp());save();toast('Presupuesto listo: '+bs(total)+'. Espere la respuesta del cliente',1);go('pre')};
+  db.pres.push({id:uid('q'),rid:r.id,items,mano,base:BASE,total,...stamp()});r.estado='Presupuestada';Object.assign(r,stamp());save();toast('Presupuesto enviado al cliente: '+bs(total),1);go('pre')};
  draw()};
 
 /* ---------- P3 Informe del trabajo final (mecánico) ---------- */
@@ -189,19 +193,46 @@ const VIEWS={
  pre(){main(`<h1 class="ph">Presupuestos ${ROL()}</h1><p>Diagnósticos recibidos de los mecánicos y presupuestos que esperan la respuesta del cliente.</p>`+resTbl(db.reservas.filter(r=>['Diagnosticada','Presupuestada'].includes(r.estado))),resAct)},
  his(){main(`<h1 class="ph">P4. Registro del historial ${ROL()}</h1><div class="sr"><input id="q" maxlength="30" placeholder="Buscar vehículo por placa, CI o nombre…" aria-label="Buscar"><button class="b" id="bq">Buscar</button></div><em id="qe"></em><div id="hr" style="display:grid;gap:16px"></div><div><button class="b noprint" onclick="print()">Imprimir historial</button></div>`);
   const draw=()=>{const raw=$('#q').value.trim(),q=raw.toLowerCase(),e=/[^\p{L}\d\- ]/u.test(raw)?'Caracteres no permitidos (use letras, números y guion)':raw&&raw.length<3?'Ingrese al menos 3 caracteres':'';$('#qe').textContent=e;if(e)return;
-   $('#hr').innerHTML=db.vehiculos.filter(v=>{const c=by('clientes',v.cid);return!q||[v.placa,c.ci,c.nombre].some(s=>s.toLowerCase().includes(q))}).map(v=>{const c=by('clientes',v.cid),H=db.hist.filter(h=>h.vid==v.id).sort((a,b)=>b.fecha.localeCompare(a.fecha));return`<section class="card"><div class="vh"><span class="plate">${esc(v.placa)}</span><div><b>${esc(v.marca)} ${esc(v.modelo)} ${v.anio}</b><br><small>${esc(c.nombre)} · CI ${esc(c.ci)}</small></div><div style="margin-left:auto;text-align:right"><small>Kilometraje actual</small><br><b>${v.km.toLocaleString('es-BO')} km</b></div></div>${tbl(['Fecha','Kilometraje','Servicio realizado','Mecánico','Costo'],H.map(h=>[h.fecha,h.km.toLocaleString('es-BO')+' km',esc(h.desc),esc(h.by),bs(h.costo)]))}</section>`}).join('')||'<p class="empty">No se encontraron vehículos.</p>'};
+   $('#hr').innerHTML=db.vehiculos.filter(v=>{const c=by('clientes',v.cid);return(me.rol!='Cliente'||v.cid==me.cid)&&(!q||[v.placa,c.ci,c.nombre].some(s=>s.toLowerCase().includes(q)))}).map(v=>{const c=by('clientes',v.cid),H=db.hist.filter(h=>h.vid==v.id).sort((a,b)=>b.fecha.localeCompare(a.fecha));return`<section class="card"><div class="vh"><span class="plate">${esc(v.placa)}</span><div><b>${esc(v.marca)} ${esc(v.modelo)} ${v.anio}</b><br><small>${esc(c.nombre)} · CI ${esc(c.ci)}</small></div><div style="margin-left:auto;text-align:right"><small>Kilometraje actual</small><br><b>${v.km.toLocaleString('es-BO')} km</b></div></div>${tbl(['Fecha','Kilometraje','Servicio realizado','Mecánico','Costo'],H.map(h=>[h.fecha,h.km.toLocaleString('es-BO')+' km',esc(h.desc),esc(h.by),bs(h.costo)]))}</section>`}).join('')||'<p class="empty">No se encontraron vehículos.</p>'};
   $('#q').oninput=draw;$('#bq').onclick=draw;draw()},
  rep(){main(`<div class="hd"><h1>Catálogo de repuestos</h1><button class="b" id="nr">+ Repuesto</button></div>`+tbl(['Código','Repuesto','Precio','Proveedor','Registro',''],db.repuestos.map(r=>[esc(r.cod),esc(r.nom),bs(r.precio),esc(by('provs',r.pid).nom||'—'),tr(r),`<button class="b2" data-er="${r.id}">Editar</button>`]))+`<div class="hd"><h1>Proveedores</h1><button class="b" id="np">+ Proveedor</button></div>`+tbl(['Proveedor','Teléfono','Ciudad','Registro',''],db.provs.map(p=>[esc(p.nom),esc(p.tel),esc(p.ciudad),tr(p),`<button class="b2" data-ep="${p.id}">Editar</button>`])),e=>{const d=e.target.dataset;if(e.target.id=='nr')fRep();if(e.target.id=='np')fProv();if(d.er)fRep(d.er);if(d.ep)fProv(d.ep)})},
  rpt(){const t=ymd(new Date());main(`<h1>Reportes operativos</h1><section class="card"><h2>Reservas del día</h2><label class="f"><span>Fecha</span><input type="date" id="d1" value="${t}"></label><div id="o1"></div></section><section class="card"><h2>Servicios realizados</h2><div class="rng"><label class="f"><span>Desde</span><input type="date" id="d2" value="${t.slice(0,8)}01"></label><label class="f"><span>Hasta</span><input type="date" id="d3" value="${t}"></label></div><div id="o2"></div></section><div><button class="b noprint" onclick="print()">Imprimir reporte</button></div>`);
   const a=()=>{const d=$('#d1').value;$('#o1').innerHTML=d?tbl(['Hora','Vehículo','Mecánico','Estado'],db.reservas.filter(r=>r.fecha==d&&r.estado!='Cancelada').sort((x,y)=>x.hora.localeCompare(y.hora)).map(r=>[r.hora,esc(by('vehiculos',r.vid).placa),esc(mn(r.mec)),chip(r.estado)])):'<p class="empty err-t">Seleccione una fecha</p>'},
   b=()=>{const f=$('#d2').value,g=$('#d3').value;if(!f||!g||f>g)return $('#o2').innerHTML='<p class="empty err-t">Rango inválido: «Desde» debe ser menor o igual a «Hasta»</p>';const M=db.hist.filter(h=>h.fecha>=f&&h.fecha<=g);$('#o2').innerHTML=tbl(['Fecha','Vehículo','Servicio','Mecánico','Cobro'],M.map(h=>[h.fecha,esc(by('vehiculos',h.vid).placa),esc(h.desc),esc(h.by),bs(h.costo)]))+`<p class="sum">${M.length} servicios · Total <b>${bs(M.reduce((a,h)=>a+h.costo,0))}</b></p>`};
   $('#d1').oninput=a;$('#d2').oninput=$('#d3').oninput=b;a();b()}};
-const NAV={Administrador:[['dash','Panel','🏠'],['cli','Clientes y vehículos','🚗'],['mec','Mecánicos','👷'],['res','Reservas','📅'],['pre','Presupuestos','💰'],['his','Historial','🕘'],['rep','Repuestos','🔧'],['rpt','Reportes','📊']],Mecánico:[['dash','Panel','🏠'],['dx','Diagnóstico','🩺'],['mt','Informe final','🔧'],['his','Historial','🕘']]};
+/* ---------- Rol Cliente ---------- */
+const dashCli=()=>{const ids=db.vehiculos.filter(v=>v.cid==me.cid).map(v=>v.id),R=db.reservas.filter(r=>ids.includes(r.vid)),n=(...e)=>R.filter(r=>e.includes(r.estado)).length,p=n('Presupuestada');
+ main(`<div><h1>Hola, ${esc(me.n.split(' ')[0])}</h1><p class="sub">${new Date().toLocaleDateString('es-BO',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div>${p?`<div class="bar">💰 Tiene <b>${p}</b> presupuesto(s) esperando su respuesta. <button class="b" id="gm">Responder</button></div>`:''}<section class="dark"><h2>Su servicio paso a paso</h2><div class="flow"><div><b>${ids.length}</b>Mis vehículos<br><small>Usted los registra</small></div><div><b>${n('Solicitada','Confirmada','Diagnosticada')}</b>Cita y diagnóstico<br><small>Costo fijo ${bs(BASE)}</small></div><div><b>${p}</b>Presupuesto<br><small>Usted aprueba o rechaza</small></div><div><b>${n('Aprobada','Finalizada')}</b>Trabajo e historial<br><small>Realiza el taller</small></div></div></section>`,e=>{if(e.target.id=='gm')go('mis')})};
+const dash0=VIEWS.dash;VIEWS.dash=()=>me.rol=='Cliente'?dashCli():dash0();
+
+VIEWS.veh=()=>{const L=db.vehiculos.filter(v=>v.cid==me.cid);
+ main(`<div class="hd"><h1>Mis vehículos</h1><button class="b" id="nv">+ Registrar vehículo</button></div>`+tbl(['Placa','Vehículo','Año','Kilometraje','Registro',''],L.map(v=>[`<span class="chip">${esc(v.placa)}</span>`,`<b>${esc(v.marca)} ${esc(v.modelo)}</b>`,v.anio,v.km.toLocaleString('es-BO')+' km',tr(v),`<button class="b2" data-ev="${v.id}">Editar</button>`])),e=>{if(e.target.id=='nv')fVeh(me.cid);if(e.target.dataset.ev)fVeh(null,e.target.dataset.ev)})};
+
+VIEWS.mis=()=>{const ids=db.vehiculos.filter(v=>v.cid==me.cid).map(v=>v.id),R=db.reservas.filter(r=>ids.includes(r.vid)),p=R.filter(r=>r.estado=='Presupuestada').length;
+ main(`<h1 class="ph">Mis servicios ${ROL()}</h1><div class="bar">ℹ️ El diagnóstico tiene un costo obligatorio de <b>${bs(BASE)}</b>. Se cobra siempre, apruebe o rechace el presupuesto (si aprueba, queda incluido en el total).</div>${p?`<div class="okb">💰 Tiene <b>${p}</b> presupuesto(s) esperando su respuesta.</div>`:''}${ids.length?'':'<p class="empty">Primero registre un vehículo en «Mis vehículos».</p>'}`+resTbl(R),resAct)};
+
+VIEWS.cli=()=>main(`<div class="hd"><h1>Clientes registrados</h1></div><p>Los clientes se registran solos desde la pantalla de ingreso y registran sus propios vehículos.</p>`+tbl(['CI','Cliente','Contacto','Usuario','Vehículos','Registro'],db.clientes.map(c=>[esc(c.ci),`<b>${esc(c.nombre)}</b>`,esc(c.tel)+(c.email?`<br><small>${esc(c.email)}</small>`:''),esc(db.users.find(u=>u.cid==c.id)?.u||'—'),db.vehiculos.filter(v=>v.cid==c.id).map(v=>`<span class="chip" title="${esc(v.marca+' '+v.modelo)}">${esc(v.placa)}</span>`).join(' ')||'—',tr(c)])));
+const NAV={Administrador:[['dash','Panel','🏠'],['cli','Clientes y vehículos','🚗'],['mec','Mecánicos','👷'],['res','Reservas','📅'],['pre','Presupuestos','💰'],['his','Historial','🕘'],['rep','Repuestos','🔧'],['rpt','Reportes','📊']],Mecánico:[['dash','Panel','🏠'],['dx','Diagnóstico','🩺'],['mt','Informe final','🔧'],['his','Historial','🕘']],Cliente:[['dash','Mi panel','🏠'],['veh','Mis vehículos','🚗'],['mis','Mis servicios','📋'],['his','Historial','🕘']]};
 const go=v=>{if(!NAV[me.rol].some(n=>n[0]==v))v='dash';cur=v;$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v==v));VIEWS[v]()};
 
 /* ---------- Acceso por rol (RNF-02) ---------- */
-function login(){const A=$('#app');A.className='lg';A.innerHTML=`<section class="hero"><p class="tag">Taller mecánico · La Paz</p><h1>Pistonia</h1><p>Reservas sin cruces, diagnósticos claros, costos conocidos antes de trabajar y el historial de cada vehículo a un clic.</p></section><form id="lf" class="card lf" novalidate><h2>Ingresar</h2><label class="f"><span>Usuario</span><input id="lu" autocomplete="username" maxlength="20"></label><label class="f"><span>Contraseña</span><input id="lp" type="password" autocomplete="current-password" maxlength="30"></label><em id="le"></em><button class="b">Entrar</button><p class="hint">Demo · Administrador: admin / admin123<br>Mecánico: carlos / mec123 · luis / mec123</p></form>`;
- $('#lf').onsubmit=e=>{e.preventDefault();const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value,m=$('#le'),x=db.users.find(y=>y.u==u&&y.p==p);if(!u||!p)return m.textContent='Complete usuario y contraseña';if(!x)return m.textContent='Usuario o contraseña incorrectos';if(x.activo===false)return m.textContent='Usuario desactivado. Contacte al administrador';me={u:x.u,n:x.n,rol:x.rol};sessionStorage.setItem('me',JSON.stringify(me));boot()}}
+const PW=v=>/^(?=.*[A-Za-z])(?=.*\d).{6,20}$/.test(v)?'':'De 6 a 20 caracteres, con letras y números';
+const fReg=()=>form('Crear cuenta de cliente',[
+ {n:'nombre',l:'Nombre completo',w:'w2',a:'maxlength=60',v:V.nom},
+ {n:'ci',l:'CI',a:'maxlength=11',v:v=>V.ci(v)||(db.clientes.some(x=>x.ci.toUpperCase()==v.toUpperCase())?'Ya existe un cliente con ese CI':'')},
+ {n:'tel',l:'Celular',a:'maxlength=8 inputmode=numeric',v:V.tel},
+ {n:'email',l:'Correo (opcional)',w:'w2',t:'email',a:'maxlength=60',v:V.mail},
+ {n:'u',l:'Usuario de acceso',w:'w2',a:'maxlength=15 autocomplete=off',v:v=>!/^[a-z][a-z0-9._]{2,14}$/.test(v)?'3 a 15 caracteres: minúsculas, números, punto o guion bajo; inicia con letra':db.users.some(x=>x.u==v)?'Ese usuario ya existe':''},
+ {n:'p',l:'Contraseña',t:'password',a:'maxlength=20 autocomplete=new-password',dep:1,v:v=>!v?'Campo obligatorio':PW(v)},
+ {n:'p2',l:'Confirmar contraseña',t:'password',a:'maxlength=20 autocomplete=new-password',dep:1,v:(v,a)=>v==a.p.trim()?'':'Las contraseñas no coinciden'}],{},d=>{
+  const cid=uid('c'),a={by:d.nombre,at:now()};
+  db.clientes.push({id:cid,ci:d.ci.toUpperCase(),nombre:d.nombre,tel:d.tel,email:d.email,...a});
+  db.users.push({u:d.u,p:d.p,rol:'Cliente',n:d.nombre,cid,activo:true,...a});save();
+  me={u:d.u,n:d.nombre,rol:'Cliente',cid};sessionStorage.setItem('me',JSON.stringify(me));
+  boot();go('veh');toast('Cuenta creada. Registre ahora su vehículo',1)},null,null,'Crear cuenta');
+function login(){const A=$('#app');A.className='lg';A.innerHTML=`<section class="hero"><p class="tag">Taller mecánico · La Paz</p><h1>Pistonia</h1><p>Reservas sin cruces, diagnósticos claros, costos conocidos antes de trabajar y el historial de cada vehículo a un clic.</p></section><form id="lf" class="card lf" novalidate><h2>Ingresar</h2><label class="f"><span>Usuario</span><input id="lu" autocomplete="username" maxlength="20"></label><label class="f"><span>Contraseña</span><input id="lp" type="password" autocomplete="current-password" maxlength="30"></label><em id="le"></em><button class="b">Entrar</button><button type="button" class="b2" id="reg">Crear cuenta de cliente</button><p class="hint">Demo · Administrador: admin / admin123<br>Mecánico: carlos / mec123 · luis / mec123<br>Cliente: maria / cli123</p></form>`;
+ $('#reg').onclick=()=>fReg();
+ $('#lf').onsubmit=e=>{e.preventDefault();const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value,m=$('#le'),x=db.users.find(y=>y.u==u&&y.p==p);if(!u||!p)return m.textContent='Complete usuario y contraseña';if(!x)return m.textContent='Usuario o contraseña incorrectos';if(x.activo===false)return m.textContent='Usuario desactivado. Contacte al administrador';me={u:x.u,n:x.n,rol:x.rol,cid:x.cid};sessionStorage.setItem('me',JSON.stringify(me));boot()}}
 function boot(){if(!me)return login();const A=$('#app');A.className='';A.innerHTML=`<aside><div class="logo">${LOGO}<b>Pistonia</b></div><nav>${NAV[me.rol].map(([k,l,i])=>`<a data-v="${k}" tabindex="0">${i} ${l}</a>`).join('')}</nav><div class="me"><small>${esc(me.rol)}</small><b>${esc(me.n)}</b><button class="b2" id="bk">Descargar respaldo</button><button class="b2" id="out">Salir</button></div></aside><main id="main"></main>`;
  $('nav').onclick=e=>e.target.dataset.v&&go(e.target.dataset.v);
  $('#bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,1)],{type:'application/json'}));a.download=`respaldo-pistonia-${ymd(new Date())}.json`;a.click()};

@@ -71,3 +71,6 @@ em{color:#b3260d;font:400 12px 'DM Sans';font-style:normal}
 .bad{border-color:var(--red)!important;background:#fff1ee!important}
 #pr input,#pr select{padding:6px 8px;min-width:90px}#pr td{padding:6px 8px}
 .s-Diagnosticada{background:#ffd0e8}
+/* Estados nuevos (correcciones 6-12) */
+.s-Enespera{background:#e4e0d2}.s-Trabajoterminado{background:#c8f0c0}.s-Porconformidad{background:#bfe3ff}.s-Observada{background:#ffc4b8}
+dialog{margin:auto}

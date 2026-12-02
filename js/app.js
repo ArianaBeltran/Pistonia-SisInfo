@@ -160,8 +160,8 @@ const pDx=r=>{const v=by('vehiculos',r.vid),c=by('clientes',v.cid),h=lastH(v.id)
  const lista=()=>{$('#dl').innerHTML=tbl(['Fecha / Mecánico','Falla y causa','Trabajos y repuestos','Costo estimado',''],B.map((x,i)=>[`${x.fecha}<br><small>${esc(x.mecanico)}</small>`,`<b>${esc(x.falla)}</b><br>${esc(x.causa)}<br><small>${esc(x.hecho)}</small>`,x.trabajos.map(esc).join('<br>')+(x.pedidos.length?`<br><small>${x.pedidos.map(p=>`${p.c} × ${esc(p.n)}`).join(', ')}</small>`:''),bs(x.est),`<button class="lnk" data-q="${i}">quitar</button>`]))+`<p class="sum">Costo estimado de reparación: <b>${bs(B.reduce((a,x)=>a+x.est,0))}</b></p>`};
  const nuevo=()=>{L.length=0;form('',[
   {n:'km',l:'Kilometraje (km)',a:'maxlength=6 inputmode=numeric',v:x=>V.num(v.km,999999)(x)},
-  {n:'falla',l:'Falla detectada',t:'textarea',a:'maxlength=300',v:V.txt(5,300)},
-  {n:'causa',l:'Causa probable',t:'textarea',a:'maxlength=300',v:V.txt(5,300)},
+  {n:'falla',l:'Falla detectada',t:'textarea',a:'maxlength=300',v:V.txt(0,300)},
+  {n:'causa',l:'Causa probable',t:'textarea',a:'maxlength=300',v:V.txt(0,300)},
   {n:'hecho',l:'Qué se hizo en el diagnóstico',t:'textarea',a:'maxlength=400',v:V.txt(5,400)},
   {n:'trabajos',l:'Trabajos necesarios para reparar (uno por línea)',t:'textarea',a:'maxlength=600 placeholder="Un trabajo por línea"',v:TL},
   {n:'est',l:'Costo estimado de reparación (Bs)',a:'inputmode=decimal maxlength=8',v:x=>V.money(99999)(x)||(+x>0?'':'Debe ser mayor a 0')},
